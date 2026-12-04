@@ -21,7 +21,7 @@ Silakan lengkapi formulir di bawah ini dengan cermat agar tim instruktur & revie
 - [x] **Pertemuan 2 (P2)**: Webhook Triggers & Data Transformation
 - [x] **Pertemuan 3 (P3)**: Advanced API Integration & Error Handling
 - [x] **Pertemuan 4 (P4)**: AI Agent & LLM Chain Automation di n8n
-- [ ] **Pertemuan 5 (P5)**: Capstone Final Project: Smart Autonomous AI Workflow
+- [x] **Pertemuan 5 (P5)**: Capstone Final Project: Smart Autonomous AI Workflow
 
 ---
 
