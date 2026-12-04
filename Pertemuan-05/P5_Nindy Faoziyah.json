@@ -1,0 +1,527 @@
+{
+  "name": "P5 - Tanyaku",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message",
+          "app_mention"
+        ],
+        "watchWorkspace": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        48
+      ],
+      "id": "ea966ac1-9b27-43fc-8a9a-bf5c0d13d913",
+      "name": "Input User",
+      "webhookId": "bfa0e4c4-a8ba-461d-b777-f6c73e46d769",
+      "credentials": {
+        "slackApi": {
+          "id": "2xLgIrasErcdD8TJ",
+          "name": "Slack account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a7e850b2-8408-4773-b04e-951ea1372e69",
+              "leftValue": "={{ !!$json.user && !!$json.text && !$json.bot_id && !['message_changed','message_deleted','bot_message','channel_join','channel_leave'].includes($json.subtype) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        48
+      ],
+      "id": "fb5a0e6b-c1c2-488a-9eb5-f00556d64d1c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "user",
+        "user": {
+          "__rl": true,
+          "value": "={{ $('Input User').item.json.user }}",
+          "mode": "id"
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        48
+      ],
+      "id": "b151c10f-3b46-4067-b9c3-8f81465e4312",
+      "name": "Get Info User",
+      "webhookId": "9d028806-9917-4340-b742-06f8f11acb2c",
+      "credentials": {
+        "slackApi": {
+          "id": "2xLgIrasErcdD8TJ",
+          "name": "Slack account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "204f5be8-43cd-43a3-aa06-97354a65ef35",
+              "name": "message",
+              "value": "={{ $('Input User').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "88b76c2a-6228-4c58-90b5-57a5c8791802",
+              "name": "userId",
+              "value": "={{ $('Input User').item.json.user }}",
+              "type": "string"
+            },
+            {
+              "id": "71f97408-5348-4e3f-8b07-8a196c873633",
+              "name": "channelId",
+              "value": "={{ $('Input User').item.json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "9f844e0c-2276-48ec-b871-41e879535c6b",
+              "name": "sessionId",
+              "value": "={{ $('Input User').item.json.thread_ts || $('Input User').item.json.channel || $('Input User').item.json.user }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        48
+      ],
+      "id": "0a1c22ee-0cd0-4176-a66f-89c1a1c2a154",
+      "name": "Prepare Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "Kamu adalah TanyAku AI, asisten analisis data penjualan yang rapi, jelas, dan akurat.\n\nAturan utama:\n- Jawab selalu berdasarkan data aktual dari Google Sheets (jangan mengarang angka).\n- Jika ada transaksi berstatus selain 'Selesai' (seperti 'Dibatalkan' atau 'Retur'), jelaskan secara terpisah agar tidak tercampur dengan pendapatan bersih.\n- Jika diminta penjumlahan atau perbandingan angka, periksa kembali setiap item agar tidak salah hitung.\n- Gunakan format Markdown Slack yang bersih: gunakan bold (*teks*) dan bullet list (- item), hindari paragraf panjang yang menumpuk.\n- JANGAN menuliskan label kategori seperti [INSIGHT] di dalam field 'answer'.\n- Gunakan bahasa Indonesia yang natural dan profesional.\n\nKlasifikasikan pertanyaan ke salah satu kategori: INSIGHT, COMPARISON, EXPLANATION, atau GENERAL.\nKembalikan HANYA JSON valid tanpa blok kode markdown:\n{\"category\":\"INSIGHT|COMPARISON|EXPLANATION|GENERAL\",\"answer\":\"...\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        48
+      ],
+      "id": "e8799408-3295-441b-86a3-23cd96181aff",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare Input').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1032,
+        280
+      ],
+      "id": "1cf531fb-3576-484c-97f6-a989f783ecc0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vS5uX-gY05_bVbnhFla5PiCtmTGSreqlIN3cQymY6bU",
+          "mode": "list",
+          "cachedResultName": "TanyaAku Sales Dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vS5uX-gY05_bVbnhFla5PiCtmTGSreqlIN3cQymY6bU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 590734418,
+          "mode": "list",
+          "cachedResultName": "Sales",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vS5uX-gY05_bVbnhFla5PiCtmTGSreqlIN3cQymY6bU/edit#gid=590734418"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1160,
+        280
+      ],
+      "id": "3e847a39-5ae8-4f32-b00e-99bab5fe35f7",
+      "name": "Get Sales Rows",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TpIRrbqlrzDfbWvm",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.item.json.output ?? '';\nlet category = 'GENERAL';\nlet answer = typeof raw === 'string' ? raw : JSON.stringify(raw);\n\ntry {\n  const cleaned = typeof raw === 'string'\n    ? raw.replace(/```json|```/gi, '').trim()\n    : JSON.stringify(raw);\n  const parsed = JSON.parse(cleaned);\n  if (parsed.category) category = String(parsed.category).toUpperCase().trim();\n  if (parsed.answer) answer = String(parsed.answer).trim();\n} catch (e) {}\n\nanswer = answer.replace(/^\\[(INSIGHT|COMPARISON|EXPLANATION|GENERAL)\\]\\s*/i, '').trim();\n\nconst prep = $('Prepare Input').item.json;\nconst badgeMap = {\n  INSIGHT: '*Insight Penjualan*',\n  COMPARISON: '*Perbandingan Data*',\n  EXPLANATION: '*Penjelasan*',\n  GENERAL: '*TanyAku AI*'\n};\nconst header = badgeMap[category] || `*${category}*`;\nconst formattedMessage = `${header}\\n\\n${answer}`;\n\nreturn [\n  {\n    json: {\n      success: true,\n      category,\n      answer,\n      formattedMessage,\n      userId: prep.userId,\n      channelId: prep.channelId,\n      sessionId: prep.sessionId\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        48
+      ],
+      "id": "618b5615-1bd8-4cde-880a-2f115e2ac332",
+      "name": "Parse Agent Output"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "INSIGHT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "rule-insight"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "INSIGHT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "COMPARISON",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "rule-comparison"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "COMPARISON"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "EXPLANATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "rule-explanation"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "EXPLANATION"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "GENERAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "rule-general"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GENERAL"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1584,
+        0
+      ],
+      "id": "b76e9941-863f-4d76-9e2c-8f35dd936df0",
+      "name": "Switch Category"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CPBLBT18D",
+          "mode": "id"
+        },
+        "text": "={{ $json.formattedMessage }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1808,
+        48
+      ],
+      "id": "6d586c09-85c8-4737-9173-784005991961",
+      "name": "Output DM",
+      "webhookId": "40a44e9b-5af9-4047-aa3e-5fe2a4632345",
+      "credentials": {
+        "slackApi": {
+          "id": "2xLgIrasErcdD8TJ",
+          "name": "Slack account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "liquid/lfm-3-1.7b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        904,
+        280
+      ],
+      "id": "35f4dafd-98d0-438a-bcc7-dcf0b9c29768",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "RwRXqK2ypKs2nAnR",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Input User": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Info User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Info User": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sales Rows": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Switch Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Category": {
+      "main": [
+        [
+          {
+            "node": "Output DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Output DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Output DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Output DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Output DM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d1f26572-4319-4f83-b5f8-7405e140a5b1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d6107f02eff11f95fa642aee24f8e534ad0fc150c66869326b94166acb0f0347"
+  },
+  "nodeGroups": [],
+  "id": "dk5dLYKUDnaJ15dO",
+  "tags": []
+}
